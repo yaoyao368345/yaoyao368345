@@ -1,6 +1,6 @@
 <div align="center">
 
-### YaoYao · Embedded Systems & AI Tooling
+### YaoYao · Embedded Systems & AI
 
 <img src="assets/profile-banner.gif" alt="YaoYao workbench: isometric hardware, Linux terminal, and AI agent orchestration." width="100%" />
 
