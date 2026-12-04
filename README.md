@@ -7,9 +7,8 @@
 <p><em>Exploring the space between circuits, firmware, and intelligent tools.</em></p>
 
 <p>
-  <a href="https://x.com/yaoyao368345"><img src="https://img.shields.io/badge/X-@yaoyao368345-18181b?style=flat-square&logo=x&logoColor=white" alt="X" /></a>
-  <a href="assets/profile-banner.svg"><img src="https://img.shields.io/badge/Banner-Still_SVG-3f3f46?style=flat-square" alt="Still SVG" /></a>
-  <a href="docs/DEVELOPMENT.md"><img src="https://img.shields.io/badge/Docs-How_it_is_built-3f3f46?style=flat-square" alt="How this banner is built" /></a>
+  <a href="https://x.com/yaoyao368345"><img src="https://img.shields.io/badge/X-@yaoyao368345-1D9BF0?style=flat-square&logo=x&logoColor=white" alt="X" /></a>
+  <a href="https://github.com/yaoyao368345/yaoyao-knowledge-wiki"><img src="https://img.shields.io/badge/Knowledge_Wiki-Quartz-10B981?style=flat-square&logo=gitbook&logoColor=white" alt="Knowledge Wiki" /></a>
 </p>
 
 </div>
