@@ -1,8 +1,8 @@
 <div align="center">
 
-### Yaoyao · Embedded Systems & AI Tooling
+### YaoYao · Embedded Systems & AI Tooling
 
-<img src="assets/profile-banner.gif" alt="Hi, I'm Yaoyao. An animated isometric workbench with ESP32-S3, PCB design, a Linux terminal, TinyML and Git." width="100%" />
+<img src="assets/profile-banner.gif" alt="YaoYao workbench: isometric hardware, Linux terminal, and AI agent orchestration." width="100%" />
 
 <p><em>Exploring the space between circuits, firmware, and intelligent tools.</em></p>
 
@@ -15,7 +15,7 @@
 
 ### About
 
-I'm Yaoyao. I build across **embedded systems, hardware prototyping, and lightweight AI & desktop tools**. This profile is a small workbench for my public projects and open-source explorations.
+I'm YaoYao. I build across **embedded systems, hardware prototyping, and lightweight AI & desktop tools**. This profile is a small workbench for my public projects and open-source explorations.
 
 ### Selected Projects
 
