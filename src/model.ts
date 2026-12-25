@@ -1,5 +1,6 @@
 import { plane, type Block } from "./iso.js";
-import { text } from "./type.js";
+import { createGlyphRegistry, text } from "./type.js";
+export const glyphs = createGlyphRegistry();
 export const C = {
   bg: "#fbfbfa",
   paper: "#f4f4f2",
@@ -69,7 +70,7 @@ const pcbArt =
   [0.45, 1.05, 1.65]
     .flatMap((y) => [0.3, 2.5].map((x) => dot(x, y, 0.075, C.metal)))
     .join("") +
-  text("PCB", 0.2, 2.15, 0.24, C.dark, "mono");
+  text("PCB", 0.2, 2.15, 0.24, C.dark, "mono", 0, glyphs);
 add(
   "pcb",
   "pcb",
@@ -98,7 +99,7 @@ for (let i = 0; i < 3; i++)
 
 // ESP32-S3: pale PCB, metal RF shield, antenna, USB and two pin headers.
 const espArt =
-  text("ESP32-S3", 0.38, 2.4, 0.25, C.dark, "mono") +
+  text("ESP32-S3", 0.38, 2.4, 0.25, C.dark, "mono", 0, glyphs) +
   trace("M.65 .22H1.95V.38H.75V.54H1.95V.7H.75", C.dark, 0.045);
 add(
   "esp32",
@@ -122,7 +123,13 @@ add(
   1.15,
   0.25,
   "#d1d6d8",
-  plane(1.25, 5.25, 0.86, "top", text("S3", 0.44, 0.69, 0.37, C.dark, "mono")),
+  plane(
+    1.25,
+    5.25,
+    0.86,
+    "top",
+    text("S3", 0.44, 0.69, 0.37, C.dark, "mono", 0, glyphs),
+  ),
 );
 add("esp32", "usb-c", 1.55, 7.04, 0.61, 0.8, 0.3, 0.21, C.metal);
 for (let i = 0; i < 7; i++)
@@ -149,10 +156,10 @@ const terminal =
   dot(0.32, 0.32, 0.045, C.blue) +
   dot(0.5, 0.32, 0.045, "#90959c") +
   dot(0.68, 0.32, 0.045, "#90959c") +
-  text("yaoyao@linux", 0.28, 0.85, 0.3, "#e5e7eb", "mono") +
-  text("$ idf.py build", 0.28, 1.26, 0.3, "#e5e7eb", "mono") +
-  text("build complete", 0.28, 1.68, 0.27, "#91b9f5", "mono") +
-  text("> _", 0.28, 1.98, 0.27, "#91b9f5", "mono");
+  text("yaoyao@linux", 0.28, 0.85, 0.3, "#e5e7eb", "mono", 0, glyphs) +
+  text("$ idf.py build", 0.28, 1.26, 0.3, "#e5e7eb", "mono", 0, glyphs) +
+  text("build complete", 0.28, 1.68, 0.27, "#91b9f5", "mono", 0, glyphs) +
+  text("> _", 0.28, 1.98, 0.27, "#91b9f5", "mono", 0, glyphs);
 add(
   "linux",
   "monitor",
@@ -243,7 +250,13 @@ add(
   1.7,
   0.16,
   C.paper,
-  plane(8.6, 4.8, 0.93, "top", text("</>", 0.33, 1.25, 0.42, C.dark, "mono")),
+  plane(
+    8.6,
+    4.8,
+    0.93,
+    "top",
+    text("</>", 0.33, 1.25, 0.42, C.dark, "mono", 0, glyphs),
+  ),
 );
 const branch =
   trace("M.35 1.3V.25M.35 .95C.35 .65 1.2 .8 1.2 .45V.25", C.blue, 0.075) +

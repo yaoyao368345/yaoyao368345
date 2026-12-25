@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Resvg } from "@resvg/resvg-js";
-import { text } from "../src/type.js";
+import { createGlyphRegistry, glyphDefs, text } from "../src/type.js";
 import { project, order, behind, overlap, type Block } from "../src/iso.js";
 import { model, parts } from "../src/model.js";
 import { state, starts, sceneOpacity } from "../src/animation.js";
@@ -73,5 +73,93 @@ test("miniature terminal glyphs survive SVG rasterization", () => {
   assert(
     visible > 40,
     "Terminal text must render visible pixels, not vanish in a tiny transform",
+  );
+});
+
+test("scene deduplicates glyph paths in <defs> with zero pixel diff", () => {
+  const svg = scene();
+  const defsMatch = svg.match(/<defs>([\s\S]*?)<\/defs>/);
+  assert(defsMatch, "scene() must emit a <defs> block for shared glyphs");
+  assert(
+    !svg.includes("xlink:href") && !svg.includes("xmlns:xlink"),
+    "SVG 2 href must be used instead of xlink:href",
+  );
+  const defsMap = new Map(
+    Array.from(
+      defsMatch[1].matchAll(/<path id="([^"]+)" d="([^"]+)"\/>/g),
+      ([, id, d]) => [id, d],
+    ),
+  );
+  assert(defsMap.size > 0, "<defs> must contain registered glyph paths");
+  const dAttrs = Array.from(svg.matchAll(/\bd="([^"]*)"/g), (m) => m[1]);
+  assert.equal(
+    dAttrs.length,
+    new Set(dAttrs).size,
+    "scene() must not contain duplicate path d strings",
+  );
+  assert(
+    Buffer.byteLength(svg) < 80_000,
+    `Deduplicated SVG should be well below baseline 120,296 bytes (got ${Buffer.byteLength(svg)})`,
+  );
+
+  // Expand <use href="#..."/> back to inline <path> and verify identical Resvg pixels.
+  const expanded = svg
+    .replace(/<defs>[\s\S]*?<\/defs>/, "")
+    .replace(
+      /<use href="#([^"]+)"(?:\s+x="([^"]+)")?(?:\s+y="([^"]+)")?\/>/g,
+      (_, id: string, x?: string, y?: string) => {
+        const d = defsMap.get(id);
+        assert(d, `Missing glyph definition for ${id}`);
+        const transform =
+          x || y ? ` transform="translate(${x ?? "0"} ${y ?? "0"})"` : "";
+        return `<path${transform} d="${d}"/>`;
+      },
+    );
+  const dedupedPixels = new Resvg(svg, { font: { loadSystemFonts: false } })
+    .render()
+    .asPng();
+  const expandedPixels = new Resvg(expanded, {
+    font: { loadSystemFonts: false },
+  })
+    .render()
+    .asPng();
+  assert.deepEqual(
+    dedupedPixels,
+    expandedPixels,
+    "Deduplicated <defs>/<use> SVG must render identical Resvg PNG pixels",
+  );
+});
+
+test("text() with GlyphRegistry matches standalone inline <path> output pixel-for-pixel", () => {
+  const reg = createGlyphRegistry();
+  const runs = [
+    ["Hi, I'm Yaoyao", 12, 48, 36, "#3a3a3c", "bold", 0],
+    ["Embedded Systems · Linux", 12, 80, 14, "#3a3a3c", "regular", 0],
+    ["YAOYAO / ESP32-S3", 12, 108, 10, "#6c737a", "mono", 1.0],
+  ] as const;
+  const dedupedBody = runs
+    .map(([v, x, y, s, fill, face, sp]) =>
+      text(v, x, y, s, fill, face, sp, reg),
+    )
+    .join("");
+  const inlineBody = runs
+    .map(([v, x, y, s, fill, face, sp]) => text(v, x, y, s, fill, face, sp))
+    .join("");
+  assert(
+    inlineBody.includes("<path"),
+    "Standalone text() must emit inline paths",
+  );
+  assert(
+    !inlineBody.includes("<use"),
+    "Standalone text() without registry must not emit <use>",
+  );
+  const dedupedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="130">${glyphDefs(reg)}${dedupedBody}</svg>`;
+  const inlineSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="130">${inlineBody}</svg>`;
+  assert.deepEqual(
+    new Resvg(dedupedSvg, { font: { loadSystemFonts: false } })
+      .render()
+      .asPng(),
+    new Resvg(inlineSvg, { font: { loadSystemFonts: false } }).render().asPng(),
+    "Registry and standalone inline text() must render identical pixels",
   );
 });
