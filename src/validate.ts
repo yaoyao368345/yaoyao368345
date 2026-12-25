@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { parseDocument } from "yaml";
 import { WIDTH, HEIGHT } from "./scene.js";
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = resolve(import.meta.dirname, "..");
 const asset = (ext: string) => resolve(root, `assets/profile-banner.${ext}`);
 function run(command: string, args: string[]): string {
   const r = spawnSync(command, args, {

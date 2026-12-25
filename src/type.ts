@@ -1,17 +1,32 @@
-import { createRequire } from "node:module";
-import { openSync, type Font } from "fontkit";
+import { readFileSync } from "node:fs";
+import { create, type Font } from "fontkit";
 import { num } from "./iso.js";
-const require = createRequire(import.meta.url);
 const fonts = {
-  regular: openSync(
-    require.resolve("@fontsource/inter/files/inter-latin-400-normal.woff2"),
+  regular: create(
+    readFileSync(
+      new URL(
+        import.meta.resolve(
+          "@fontsource/inter/files/inter-latin-400-normal.woff2",
+        ),
+      ),
+    ),
   ) as Font,
-  bold: openSync(
-    require.resolve("@fontsource/inter/files/inter-latin-600-normal.woff2"),
+  bold: create(
+    readFileSync(
+      new URL(
+        import.meta.resolve(
+          "@fontsource/inter/files/inter-latin-600-normal.woff2",
+        ),
+      ),
+    ),
   ) as Font,
-  mono: openSync(
-    require.resolve(
-      "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+  mono: create(
+    readFileSync(
+      new URL(
+        import.meta.resolve(
+          "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+        ),
+      ),
     ),
   ) as Font,
 };

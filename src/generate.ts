@@ -1,11 +1,10 @@
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { scene } from "./scene.js";
 import { FPS, FRAMES } from "./animation.js";
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = resolve(import.meta.dirname, "..");
 const out = resolve(root, "assets"),
   frames = resolve(root, ".build/frames");
 await mkdir(out, { recursive: true });
