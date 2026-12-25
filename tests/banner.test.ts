@@ -4,8 +4,9 @@ import { Resvg } from "@resvg/resvg-js";
 import { text } from "../src/type.js";
 import { project, order, behind, overlap, type Block } from "../src/iso.js";
 import { model, parts } from "../src/model.js";
-import { state, starts, sceneOpacity } from "../src/animation.js";
+import { FPS, FRAMES, state, starts, sceneOpacity } from "../src/animation.js";
 import { scene } from "../src/scene.js";
+import { createCachedRenderer } from "../src/generate.js";
 test("true isometric axes have equal scale and 30° ground edges", () => {
   const a = project(1, 0),
     b = project(0, 1),
@@ -74,4 +75,49 @@ test("miniature terminal glyphs survive SVG rasterization", () => {
     visible > 40,
     "Terminal text must render visible pixels, not vanish in a tiny transform",
   );
+});
+
+test("cached renderer rasterizes duplicate SVG strings once and returns identical bytes", () => {
+  let calls = 0;
+  const render = createCachedRenderer((svg) => {
+    calls++;
+    return Buffer.from(`png:${calls}:${svg}`);
+  });
+  const first = render("<svg>a</svg>");
+  const duplicate = render("<svg>a</svg>");
+  const second = render("<svg>b</svg>");
+  assert.equal(calls, 2);
+  assert.equal(first, duplicate);
+  assert.deepEqual(first, duplicate);
+  assert.notDeepEqual(first, second);
+});
+
+test("cached renderer deduplicates identical still and animation frames with identical PNG bytes", () => {
+  let calls = 0;
+  const render = createCachedRenderer((svg) => {
+    calls++;
+    return Buffer.from(svg);
+  });
+  const still = scene();
+  const stillBuf = render(still);
+  const frameBufs: Buffer[] = [];
+  const uniqueSvgs = new Set<string>([still]);
+  for (let i = 0; i < FRAMES; i++) {
+    const svg = scene(i / FPS);
+    uniqueSvgs.add(svg);
+    frameBufs.push(render(svg));
+  }
+  assert.equal(calls, uniqueSvgs.size);
+  assert(calls < FRAMES + 1, "Expected duplicate hold frames to be cached");
+  assert.deepEqual(stillBuf, render(scene(4.5)));
+  assert.equal(frameBufs.length, FRAMES);
+
+  const realRender = createCachedRenderer();
+  const tinySvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="#000"/></svg>';
+  const pngA = realRender(tinySvg);
+  const pngB = realRender(tinySvg);
+  assert.equal(pngA, pngB);
+  assert.deepEqual(pngA, pngB);
+  assert.equal(pngA.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
 });
