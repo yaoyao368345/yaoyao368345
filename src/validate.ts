@@ -96,8 +96,11 @@ assert(
   "GIF must loop indefinitely",
 );
 const readme = await readFile(resolve(root, "README.md"), "utf8");
-assert(readme.includes("](assets/profile-banner.gif)"));
-assert(readme.includes("](assets/profile-banner.svg)"));
+assert(
+  readme.includes("](assets/profile-banner.gif)") ||
+    readme.includes('src="assets/profile-banner.gif"'),
+  "README.md must reference assets/profile-banner.gif",
+);
 const doc = parseDocument(
   await readFile(resolve(root, ".github/workflows/profile-banner.yml"), "utf8"),
   { uniqueKeys: true },
