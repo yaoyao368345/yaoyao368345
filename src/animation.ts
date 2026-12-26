@@ -17,13 +17,19 @@ export const smooth = (t: number) => {
   const p = clamp(t);
   return p * p * (3 - 2 * p);
 };
+const blockStarts = new Map<string, number>();
+const partCounts: Partial<Record<Part, number>> = {};
+for (const b of model) {
+  const part = b.part as Part;
+  const i = partCounts[part] ?? 0;
+  partCounts[part] = i + 1;
+  const stagger = part === "signal" ? 0.09 : 0.018;
+  blockStarts.set(b.id, starts[part] + i * stagger);
+}
 export function state(id: string, t: number) {
-  const b = model.find((b) => b.id === id);
-  if (!b) throw new Error(`Unknown block ${id}`);
-  const peers = model.filter((p) => p.part === b.part),
-    i = peers.findIndex((p) => p.id === id);
-  const stagger = b.part === "signal" ? 0.09 : 0.018;
-  const p = clamp((t - starts[b.part as Part] - i * stagger) / 0.3);
+  const start = blockStarts.get(id);
+  if (start === undefined) throw new Error(`Unknown block ${id}`);
+  const p = clamp((t - start) / 0.3);
   return { opacity: smooth(p), drop: 18 * (1 - p) ** 3 };
 }
 // A quiet full-scene hold, then a soft reset. Text stays visible throughout.
