@@ -1,11 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Resvg } from "@resvg/resvg-js";
+import { resolve } from "node:path";
 import { text } from "../src/type.js";
 import { project, order, behind, overlap, type Block } from "../src/iso.js";
 import { model, parts } from "../src/model.js";
 import { state, starts, sceneOpacity } from "../src/animation.js";
 import { scene } from "../src/scene.js";
+import {
+  ROOT,
+  ASSETS_DIR,
+  bannerAsset,
+  renderSvg,
+  runCommand,
+} from "../src/pipeline.js";
 test("true isometric axes have equal scale and 30° ground edges", () => {
   const a = project(1, 0),
     b = project(0, 1),
@@ -85,12 +92,63 @@ test("state throws on unknown block IDs and matches per-part stagger timing", ()
 
 test("miniature terminal glyphs survive SVG rasterization", () => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30"><g transform="translate(8 15) scale(20)">${text("$ idf.py", 0, 0, 0.24, "#ffffff", "mono")}</g></svg>`;
-  const pixels = new Resvg(svg, { font: { loadSystemFonts: false } }).render()
-    .pixels;
+  const pixels = renderSvg(svg).pixels;
   let visible = 0;
   for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) visible++;
   assert(
     visible > 40,
     "Terminal text must render visible pixels, not vanish in a tiny transform",
+  );
+});
+
+test("bannerAsset resolves profile-banner paths under ASSETS_DIR", () => {
+  assert.equal(ASSETS_DIR, resolve(ROOT, "assets"));
+  assert.equal(bannerAsset("svg"), resolve(ASSETS_DIR, "profile-banner.svg"));
+  assert.equal(bannerAsset("png"), resolve(ASSETS_DIR, "profile-banner.png"));
+  assert.equal(bannerAsset("gif"), resolve(ASSETS_DIR, "profile-banner.gif"));
+});
+
+test("renderSvg rasterizes SVG with expected dimensions and PNG bytes", () => {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><rect width="16" height="12" fill="#3d7fe5"/></svg>';
+  const rendered = renderSvg(svg);
+  assert.equal(rendered.width, 16);
+  assert.equal(rendered.height, 12);
+  const png = rendered.asPng();
+  assert(png.length > 0);
+  assert.deepEqual(
+    png.subarray(0, 8),
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  );
+});
+
+test("runCommand returns stdout on success and throws on spawn error, non-zero exit, or signal", () => {
+  assert.equal(
+    runCommand(process.execPath, ["-e", "process.stdout.write('hello')"]),
+    "hello",
+  );
+  assert.equal(
+    runCommand(process.execPath, ["-e", ""], { stdio: "inherit" }),
+    "",
+  );
+  assert.throws(
+    () => runCommand("__nonexistent_command_for_pipeline_test__", []),
+    (err: NodeJS.ErrnoException) => err.code === "ENOENT",
+  );
+  assert.throws(
+    () =>
+      runCommand(process.execPath, [
+        "-e",
+        "process.stderr.write('bad input'); process.exit(3)",
+      ]),
+    /exited with status 3: bad input/,
+  );
+  assert.throws(
+    () =>
+      runCommand(process.execPath, [
+        "-e",
+        "process.kill(process.pid, 'SIGTERM')",
+      ]),
+    /terminated by signal SIGTERM/,
   );
 });
