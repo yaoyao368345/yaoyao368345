@@ -15,6 +15,19 @@ const fonts = {
     ),
   ) as Font,
 };
+export type Face = keyof typeof fonts;
+export type GlyphRegistry = Map<string, string>;
+export function createGlyphRegistry(): GlyphRegistry {
+  return new Map();
+}
+export function glyphDefs(registry: GlyphRegistry): string {
+  if (registry.size === 0) return "";
+  const paths = Array.from(
+    registry,
+    ([id, d]) => `<path id="${id}" d="${d}"/>`,
+  ).join("");
+  return `<defs>${paths}</defs>`;
+}
 export const escape = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 /** Outline bundled fonts so SVG, PNG and GIF render identically offline. */
@@ -24,22 +37,40 @@ export function text(
   y: number,
   size: number,
   fill = "#3a3a3c",
-  face: keyof typeof fonts = "regular",
+  face: Face = "regular",
   spacing = 0,
+  registry?: GlyphRegistry,
 ): string {
   const font = fonts[face],
     run = font.layout(value),
-    scale = size / font.unitsPerEm;
+    scale = size / font.unitsPerEm,
+    unitScale = scale * 100;
   let cursor = 0;
-  const paths = run.glyphs
+  const glyphs = run.glyphs
     .map((g, i) => {
       const p = run.positions[i];
       // Normalize glyph coordinates first: extremely small transform determinants
       // can be treated as singular by SVG renderers on miniature screen labels.
-      const path = `<path transform="translate(${num(cursor + p.xOffset * scale)} ${num(-p.yOffset * scale)}) scale(${(scale * 100).toFixed(8)} ${(-scale * 100).toFixed(8)})" d="${g.path.scale(0.01).toSVG()}"/>`;
+      const gx = num((cursor + p.xOffset * scale) / unitScale),
+        gy = num(p.yOffset * 0.01);
       cursor += p.xAdvance * scale + spacing;
-      return path;
+      if (registry) {
+        const id = `g-${face}-${g.id}`;
+        let d = registry.get(id);
+        if (d === undefined) {
+          d = g.path.scale(0.01).toSVG();
+          if (!d) return "";
+          registry.set(id, d);
+        }
+        const xAttr = gx ? ` x="${gx}"` : "",
+          yAttr = gy ? ` y="${gy}"` : "";
+        return `<use href="#${id}"${xAttr}${yAttr}/>`;
+      }
+      const d = g.path.scale(0.01).toSVG();
+      if (!d) return "";
+      const transform = gx || gy ? ` transform="translate(${gx} ${gy})"` : "";
+      return `<path${transform} d="${d}"/>`;
     })
     .join("");
-  return `<g aria-label="${escape(value)}" fill="${fill}" transform="translate(${num(x)} ${num(y)})">${paths}</g>`;
+  return `<g aria-label="${escape(value)}" fill="${fill}" transform="translate(${num(x)} ${num(y)}) scale(${unitScale.toFixed(8)} ${(-unitScale).toFixed(8)})">${glyphs}</g>`;
 }
