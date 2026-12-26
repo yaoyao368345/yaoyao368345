@@ -64,6 +64,25 @@ test("scene is deterministic, accessible, and static export contains all objects
   assert.notEqual(scene(0.8), scene(2));
 });
 
+test("state throws on unknown block IDs and matches per-part stagger timing", () => {
+  assert.throws(
+    () => state("nonexistent-block", 1),
+    /Unknown block nonexistent-block/,
+  );
+  const counts = new Map<string, number>();
+  for (const b of model) {
+    const idx = counts.get(b.part) ?? 0;
+    counts.set(b.part, idx + 1);
+    const stagger = b.part === "signal" ? 0.09 : 0.018;
+    const start = starts[b.part as keyof typeof starts] + idx * stagger;
+    assert.deepEqual(state(b.id, start), { opacity: 0, drop: 18 });
+    const mid = state(b.id, start + 0.15);
+    assert(Math.abs(mid.opacity - 0.5) < 1e-12, `${b.id} midpoint opacity`);
+    assert(Math.abs(mid.drop - 2.25) < 1e-12, `${b.id} midpoint drop`);
+    assert.deepEqual(state(b.id, start + 0.31), { opacity: 1, drop: 0 });
+  }
+});
+
 test("miniature terminal glyphs survive SVG rasterization", () => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30"><g transform="translate(8 15) scale(20)">${text("$ idf.py", 0, 0, 0.24, "#ffffff", "mono")}</g></svg>`;
   const pixels = new Resvg(svg, { font: { loadSystemFonts: false } }).render()
